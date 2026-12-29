@@ -6,6 +6,7 @@ import com.cabinparser.domain.cabin.CabinRepository;
 import com.cabinparser.domain.cabin.CabinService;
 import com.cabinparser.infrastructure.api.webapimegaubytovanie.CabinPriceListResponse;
 import com.cabinparser.infrastructure.api.webapimegaubytovanie.WebApiMegaubytovanieApiClient;
+import com.cabinparser.infrastructure.api.webapimegaubytovanie.ApiCallRetry;
 import jakarta.inject.Singleton;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -34,9 +35,9 @@ public class FifthCalculateAveragePricePerNightScheduler {
       if (cabin.getAvgPricePerNight() != null) {
         return;
       }
-      final CabinPriceListResponse response = webApiMegaubytovanieApiClient.getCabinPriceList(
-        cabin.getVendorUniqueId(),
-        LocalDate.now()
+      final CabinPriceListResponse response = ApiCallRetry.execute(
+        "Fetching price list for cabin " + cabin.getVendorUniqueId(),
+        () -> webApiMegaubytovanieApiClient.getCabinPriceList(cabin.getVendorUniqueId(), LocalDate.now())
       );
 
       cabinService.processCabinPriceList(response, cabin);

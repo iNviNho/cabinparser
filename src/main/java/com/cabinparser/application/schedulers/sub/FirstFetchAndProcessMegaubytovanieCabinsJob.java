@@ -6,6 +6,7 @@ import com.cabinparser.domain.cabin.CabinService;
 import com.cabinparser.infrastructure.api.webapimegaubytovanie.AccommodationSearchPayload;
 import com.cabinparser.infrastructure.api.webapimegaubytovanie.AccommodationSearchResponse;
 import com.cabinparser.infrastructure.api.webapimegaubytovanie.WebApiMegaubytovanieApiClient;
+import com.cabinparser.infrastructure.api.webapimegaubytovanie.ApiCallRetry;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.inject.Singleton;
@@ -51,8 +52,12 @@ public class FirstFetchAndProcessMegaubytovanieCabinsJob {
       response;
     do {
       log.info("Processing page with offset {}", offset);
-      response = webApiMegaubytovanieApiClient.accommodationsSearch(
-        createSearchPayload(accommodationFilterId, offset, limit)
+      final int pageOffset = offset;
+      response = ApiCallRetry.execute(
+        "Searching Megaubytovanie accommodations at offset " + pageOffset,
+        () -> webApiMegaubytovanieApiClient.accommodationsSearch(
+          createSearchPayload(accommodationFilterId, pageOffset, limit)
+        )
       );
       processPage(response, type);
 

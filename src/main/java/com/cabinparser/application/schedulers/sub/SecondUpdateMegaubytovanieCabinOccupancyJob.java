@@ -7,6 +7,7 @@ import com.cabinparser.domain.cabinocupancy.CabinOccupancy;
 import com.cabinparser.domain.cabinocupancy.CabinOccupancyService;
 import com.cabinparser.infrastructure.api.webapimegaubytovanie.CabinOccupancyResponse;
 import com.cabinparser.infrastructure.api.webapimegaubytovanie.WebApiMegaubytovanieApiClient;
+import com.cabinparser.infrastructure.api.webapimegaubytovanie.ApiCallRetry;
 import jakarta.inject.Singleton;
 import java.time.Duration;
 import java.time.Instant;
@@ -80,8 +81,9 @@ public class SecondUpdateMegaubytovanieCabinOccupancyJob {
       final LocalDate fromDate = LocalDate.now().withDayOfMonth(1).plusMonths(i - 1);
       final LocalDate toDate = LocalDate.now().withDayOfMonth(1).plusMonths(i);
 
-      final CabinOccupancyResponse response = webApiMegaubytovanieApiClient.getCabinOccupancy(
-        cabin.getVendorUniqueId(), fromDate, toDate
+      final CabinOccupancyResponse response = ApiCallRetry.execute(
+        "Fetching occupancy for cabin " + cabin.getVendorUniqueId(),
+        () -> webApiMegaubytovanieApiClient.getCabinOccupancy(cabin.getVendorUniqueId(), fromDate, toDate)
       );
       processOccupancyResponse(cabin, response);
     }

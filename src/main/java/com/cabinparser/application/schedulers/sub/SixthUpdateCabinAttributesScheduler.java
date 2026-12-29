@@ -6,6 +6,7 @@ import com.cabinparser.domain.cabin.CabinRepository;
 import com.cabinparser.domain.cabin.CabinService;
 import com.cabinparser.infrastructure.api.webapimegaubytovanie.AccommodationDetailResponse;
 import com.cabinparser.infrastructure.api.webapimegaubytovanie.WebApiMegaubytovanieApiClient;
+import com.cabinparser.infrastructure.api.webapimegaubytovanie.ApiCallRetry;
 import io.micronaut.context.annotation.Value;
 import jakarta.inject.Singleton;
 import java.time.Duration;
@@ -35,9 +36,11 @@ public class SixthUpdateCabinAttributesScheduler {
         return;
       }
 
-      final AccommodationDetailResponse response = webApiMegaubytovanieApiClient.getAccommodationDetail(
-        "Bearer " + webApiToken,
-        cabin.getVendorUniqueId()
+      final AccommodationDetailResponse response = ApiCallRetry.execute(
+        "Fetching details for cabin " + cabin.getVendorUniqueId(),
+        () -> webApiMegaubytovanieApiClient.getAccommodationDetail(
+          "Bearer " + webApiToken, cabin.getVendorUniqueId()
+        )
       );
 
       cabinService.processAccommodationDetailResponse(response, cabin);
